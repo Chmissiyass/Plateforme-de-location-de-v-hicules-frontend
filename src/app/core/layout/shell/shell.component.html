@@ -1,0 +1,87 @@
+<div class="shell-container">
+  <!-- Top Navigation Bar -->
+  <mat-toolbar class="main-toolbar">
+    <div class="toolbar-left">
+      <button mat-icon-button (click)="drawer.toggle()" aria-label="Toggle navigation" class="no-print">
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <a routerLink="/dashboard" class="brand">
+        <div class="brand-icon">
+          <mat-icon>directions_car</mat-icon>
+        </div>
+        <div class="brand-name">Drive<span>Easy</span></div>
+        <div class="brand-badge">Agence v1.0</div>
+      </a>
+    </div>
+
+    <div class="toolbar-right no-print">
+      <div class="gateway-pill" matTooltip="Connecté à l'architecture Microservices via Spring Cloud Gateway (8080)">
+        <span class="pulse-dot"></span>
+        <span>Gateway: 8080</span>
+      </div>
+
+      <button mat-stroked-button color="warn" (click)="resetDemoData()" matTooltip="Réinitialiser les données de démonstration" class="reset-btn">
+        <mat-icon>restart_alt</mat-icon>
+        Réinitialiser démo
+      </button>
+
+      <a mat-flat-button color="primary" routerLink="/locations/new">
+        <mat-icon>add</mat-icon>
+        Nouvelle location
+      </a>
+    </div>
+  </mat-toolbar>
+
+  <!-- Side Navigation & Main Router Outlet -->
+  <mat-sidenav-container class="sidenav-container">
+    <mat-sidenav #drawer class="sidenav" mode="side" opened="true">
+      <div class="nav-header">Navigation principale</div>
+      
+      <div class="nav-list">
+        <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          <mat-icon>dashboard</mat-icon>
+          <span>Tableau de bord</span>
+        </a>
+
+        <a routerLink="/vehicules" routerLinkActive="active">
+          <mat-icon>directions_car</mat-icon>
+          <span>Véhicules</span>
+          <span class="nav-badge">{{ totalVehicules() }}</span>
+        </a>
+
+        <a routerLink="/clients" routerLinkActive="active">
+          <mat-icon>people</mat-icon>
+          <span>Clients</span>
+          <span class="nav-badge">{{ totalClients() }}</span>
+        </a>
+
+        <a routerLink="/locations" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          <mat-icon>event_note</mat-icon>
+          <span>Locations</span>
+          <span class="nav-badge">{{ totalLocations() }}</span>
+        </a>
+
+        <a routerLink="/locations/new" routerLinkActive="active">
+          <mat-icon>add_circle_outline</mat-icon>
+          <span>Nouvelle réservation</span>
+        </a>
+      </div>
+
+      <div class="nav-footer">
+        <div class="agent-card">
+          <div class="agent-avatar">AG</div>
+          <div class="agent-info">
+            <span class="agent-name">Agent d'Agence</span>
+            <span class="agent-role">DriveEasy Tunis Centre</span>
+          </div>
+        </div>
+      </div>
+    </mat-sidenav>
+
+    <!-- Main Content Area -->
+    <mat-sidenav-content class="content-pane">
+      <router-outlet></router-outlet>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+</div>

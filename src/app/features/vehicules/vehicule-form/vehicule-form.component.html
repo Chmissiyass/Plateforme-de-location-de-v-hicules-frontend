@@ -1,0 +1,177 @@
+<div class="page-container form-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h1>
+        <mat-icon>{{ isEditMode ? 'edit_note' : 'add_circle' }}</mat-icon>
+        {{ isEditMode ? 'Modifier le Véhicule #' + id : 'Nouveau Véhicule' }}
+      </h1>
+      <p>{{ isEditMode ? 'Mettre à jour les informations du véhicule' : 'Enregistrer un nouveau véhicule dans le parc automobile' }}</p>
+    </div>
+    <div class="header-actions">
+      <a mat-stroked-button routerLink="/vehicules">
+        <mat-icon>arrow_back</mat-icon>
+        Retour au catalogue
+      </a>
+    </div>
+  </div>
+
+  <!-- Reactive Form Card -->
+  <div class="card-box">
+    <form [formGroup]="vehiculeForm" (ngSubmit)="onSubmit()">
+      <div class="form-grid">
+        <!-- Immatriculation -->
+        <mat-form-field appearance="outline">
+          <mat-label>Numéro d'immatriculation</mat-label>
+          <input matInput formControlName="immatriculation" placeholder="Ex: 215-TUN-1042" style="text-transform: uppercase;" />
+          <mat-icon matSuffix>pin</mat-icon>
+          @if (vehiculeForm.get('immatriculation')?.hasError('required')) {
+            <mat-error>L'immatriculation est obligatoire.</mat-error>
+          }
+          @if (vehiculeForm.get('immatriculation')?.hasError('pattern')) {
+            <mat-error>Format recommandé : 123-TUN-4567 ou alphanumérique.</mat-error>
+          }
+        </mat-form-field>
+
+        <!-- Statut -->
+        <mat-form-field appearance="outline">
+          <mat-label>Statut initial</mat-label>
+          <mat-select formControlName="statut">
+            <mat-option value="DISPONIBLE">DISPONIBLE</mat-option>
+            <mat-option value="LOUE">LOUE</mat-option>
+            <mat-option value="MAINTENANCE">MAINTENANCE</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>info</mat-icon>
+        </mat-form-field>
+
+        <!-- Marque -->
+        <mat-form-field appearance="outline">
+          <mat-label>Marque</mat-label>
+          <input matInput formControlName="marque" placeholder="Ex: Peugeot, Renault, Volkswagen..." />
+          <mat-icon matSuffix>branding_watermark</mat-icon>
+          @if (vehiculeForm.get('marque')?.hasError('required')) {
+            <mat-error>La marque est obligatoire.</mat-error>
+          }
+        </mat-form-field>
+
+        <!-- Modèle -->
+        <mat-form-field appearance="outline">
+          <mat-label>Modèle</mat-label>
+          <input matInput formControlName="modele" placeholder="Ex: 208 GT, Golf 8, Clio V..." />
+          <mat-icon matSuffix>directions_car</mat-icon>
+          @if (vehiculeForm.get('modele')?.hasError('required')) {
+            <mat-error>Le modèle est obligatoire.</mat-error>
+          }
+        </mat-form-field>
+
+        <!-- Année -->
+        <mat-form-field appearance="outline">
+          <mat-label>Année de fabrication</mat-label>
+          <input matInput type="number" formControlName="annee" [max]="currentYear" />
+          <mat-icon matSuffix>calendar_today</mat-icon>
+          @if (vehiculeForm.get('annee')?.hasError('required')) {
+            <mat-error>L'année est obligatoire.</mat-error>
+          }
+          @if (vehiculeForm.get('annee')?.hasError('max')) {
+            <mat-error>L'année ne peut pas dépasser l'année courante ({{ currentYear }}).</mat-error>
+          }
+          @if (vehiculeForm.get('annee')?.hasError('min')) {
+            <mat-error>L'année minimum acceptée est 2000.</mat-error>
+          }
+        </mat-form-field>
+
+        <!-- Couleur -->
+        <mat-form-field appearance="outline">
+          <mat-label>Couleur</mat-label>
+          <input matInput formControlName="couleur" placeholder="Ex: Blanc Nacré, Noir, Gris..." />
+          <mat-icon matSuffix>palette</mat-icon>
+          @if (vehiculeForm.get('couleur')?.hasError('required')) {
+            <mat-error>La couleur est obligatoire.</mat-error>
+          }
+        </mat-form-field>
+
+        <!-- Carburant -->
+        <mat-form-field appearance="outline">
+          <mat-label>Carburant</mat-label>
+          <mat-select formControlName="carburant">
+            <mat-option value="ESSENCE">Essence</mat-option>
+            <mat-option value="DIESEL">Diesel</mat-option>
+            <mat-option value="HYBRIDE">Hybride</mat-option>
+            <mat-option value="ELECTRIQUE">Électrique</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>local_gas_station</mat-icon>
+        </mat-form-field>
+
+        <!-- Boîte de vitesses -->
+        <mat-form-field appearance="outline">
+          <mat-label>Boîte de vitesses</mat-label>
+          <mat-select formControlName="boite">
+            <mat-option value="MANUELLE">Manuelle</mat-option>
+            <mat-option value="AUTOMATIQUE">Automatique</mat-option>
+          </mat-select>
+          <mat-icon matSuffix>settings</mat-icon>
+        </mat-form-field>
+
+        <!-- Nombre de places -->
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre de places</mat-label>
+          <input matInput type="number" formControlName="nbPlaces" min="2" max="9" />
+          <mat-icon matSuffix>airline_seat_recline_normal</mat-icon>
+          @if (vehiculeForm.get('nbPlaces')?.hasError('min') || vehiculeForm.get('nbPlaces')?.hasError('max')) {
+            <mat-error>Le nombre de places doit être compris entre 2 et 9.</mat-error>
+          }
+        </mat-form-field>
+
+        <!-- Kilométrage -->
+        <mat-form-field appearance="outline">
+          <mat-label>Kilométrage actuel (km)</mat-label>
+          <input matInput type="number" formControlName="kilometrage" min="0" />
+          <mat-icon matSuffix>speed</mat-icon>
+          @if (vehiculeForm.get('kilometrage')?.hasError('min')) {
+            <mat-error>Le kilométrage doit être positif.</mat-error>
+          }
+        </mat-form-field>
+
+        <!-- Prix journalier -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Prix journalier de base (DT / jour)</mat-label>
+          <input matInput type="number" formControlName="prixJournalier" min="1" step="0.5" />
+          <mat-icon matSuffix>payments</mat-icon>
+          @if (vehiculeForm.get('prixJournalier')?.hasError('required')) {
+            <mat-error>Le prix journalier est obligatoire.</mat-error>
+          }
+          @if (vehiculeForm.get('prixJournalier')?.hasError('min')) {
+            <mat-error>Le prix journalier doit être strictement positif (> 0).</mat-error>
+          }
+        </mat-form-field>
+
+        <!-- Image URL -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>URL de la photo du véhicule</mat-label>
+          <input matInput formControlName="imageUrl" placeholder="https://..." />
+          <mat-icon matSuffix>image</mat-icon>
+        </mat-form-field>
+
+        <!-- Live image preview -->
+        @if (vehiculeForm.get('imageUrl')?.value) {
+          <div class="full-width image-preview-box">
+            <img [src]="vehiculeForm.get('imageUrl')?.value" alt="Aperçu photo" class="preview-thumb" (error)="onPreviewError($event)" />
+            <div class="preview-desc">
+              <strong>Aperçu en direct de la photo</strong>
+              <span>Cette image sera affichée sur la carte du catalogue et lors de la réservation.</span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Actions -->
+      <div class="form-actions-bar">
+        <a mat-button routerLink="/vehicules">Annuler</a>
+        <button mat-flat-button color="primary" type="submit" [disabled]="vehiculeForm.invalid || isSubmitting">
+          <mat-icon>{{ isEditMode ? 'save' : 'check' }}</mat-icon>
+          {{ isEditMode ? 'Enregistrer les modifications' : 'Créer le véhicule' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

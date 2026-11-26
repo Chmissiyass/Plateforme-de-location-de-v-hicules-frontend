@@ -1,0 +1,186 @@
+<div class="page-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h1>
+        <mat-icon>dashboard</mat-icon>
+        Tableau de bord
+      </h1>
+      <p>Aperçu en temps réel du parc automobile, de la clientèle et des locations</p>
+    </div>
+    <div class="header-actions">
+      <a mat-flat-button color="primary" routerLink="/locations/new">
+        <mat-icon>add</mat-icon>
+        Nouvelle location
+      </a>
+    </div>
+  </div>
+
+  @if (stats(); as s) {
+    <!-- KPI Summary Grid -->
+    <div class="kpi-grid">
+      <!-- KPI 1: Véhicules disponibles -->
+      <div class="kpi-card hover-lift">
+        <div class="kpi-icon-wrapper green">
+          <mat-icon>directions_car</mat-icon>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label">Véhicules Disponibles</div>
+          <div class="kpi-value">{{ s.vehiculesDisponibles }} / {{ s.totalVehicules }}</div>
+          <div class="kpi-sub">
+            <span class="badge-sub positive">{{ s.vehiculesLoues }} loués</span>
+            <span>• {{ s.vehiculesMaintenance }} en maintenance</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 2: Taux d'occupation -->
+      <div class="kpi-card hover-lift">
+        <div class="kpi-icon-wrapper blue">
+          <mat-icon>pie_chart</mat-icon>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label">Taux d'Occupation du Parc</div>
+          <div class="kpi-value">{{ s.tauxOccupation }}%</div>
+          <div class="kpi-sub">
+            <span class="badge-sub info">{{ s.vehiculesLoues }} véhicules actifs</span>
+            <span>sur {{ s.totalVehicules }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 3: Chiffre d'Affaires du Mois -->
+      <div class="kpi-card hover-lift">
+        <div class="kpi-icon-wrapper purple">
+          <mat-icon>payments</mat-icon>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label">Chiffre d'Affaires (Mois)</div>
+          <div class="kpi-value">{{ s.chiffreAffairesMois | number:'1.0-0' }} DT</div>
+          <div class="kpi-sub">
+            <span class="badge-sub positive">Total cumulé :</span>
+            <span>{{ s.chiffreAffairesTotal | number:'1.0-0' }} DT</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 4: Locations en cours -->
+      <div class="kpi-card hover-lift">
+        <div class="kpi-icon-wrapper amber">
+          <mat-icon>key</mat-icon>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label">Locations en Cours</div>
+          <div class="kpi-value">{{ s.locationsEnCours }}</div>
+          <div class="kpi-sub">
+            <span class="badge-sub info">{{ s.totalClients }} clients</span>
+            <span>enregistrés au total</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-grid">
+      <!-- Donut Chart: Parc distribution -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>
+            <mat-icon>donut_large</mat-icon>
+            Statut du Parc Automobile
+          </h3>
+        </div>
+        <div class="chart-canvas-container">
+          <canvas #statusChartCanvas></canvas>
+        </div>
+      </div>
+
+      <!-- Bar/Line Chart: Revenue Evolution -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>
+            <mat-icon>trending_up</mat-icon>
+            Chiffre d'Affaires & Locations (6 derniers mois)
+          </h3>
+        </div>
+        <div class="chart-canvas-container">
+          <canvas #revenueChartCanvas></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tables & Top Performers -->
+    <div class="dashboard-details-grid">
+      <!-- Top Véhicules -->
+      <div class="section-card">
+        <div class="section-header">
+          <h3>
+            <mat-icon>star</mat-icon>
+            Véhicules les Plus Loués
+          </h3>
+          <a mat-button color="primary" routerLink="/vehicules">Voir tout</a>
+        </div>
+
+        @for (item of s.topVehicules; track item.vehicule.id) {
+          <div class="top-vehicle-item">
+            <img [src]="item.vehicule.imageUrl" [alt]="item.vehicule.marque" class="vehicle-thumb" />
+            <div class="vehicle-info">
+              <div class="name">{{ item.vehicule.marque }} {{ item.vehicule.modele }}</div>
+              <div class="plate">{{ item.vehicule.immatriculation }} • {{ item.vehicule.annee }}</div>
+            </div>
+            <div class="vehicle-stats">
+              <div class="count">{{ item.nbLocations }} locations</div>
+              <div class="revenue">{{ item.chiffreAffaires | number:'1.0-0' }} DT générés</div>
+            </div>
+          </div>
+        } @empty {
+          <p class="text-muted">Aucune location enregistrée pour le moment.</p>
+        }
+      </div>
+
+      <!-- Dernières Locations -->
+      <div class="section-card">
+        <div class="section-header">
+          <h3>
+            <mat-icon>history</mat-icon>
+            Dernières Réservations
+          </h3>
+          <a mat-button color="primary" routerLink="/locations">Voir toutes</a>
+        </div>
+
+        <table class="recent-table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Véhicule</th>
+              <th>Période</th>
+              <th>Statut</th>
+              <th>Montant</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (loc of s.locationsRecentes; track loc.id) {
+              <tr>
+                <td>
+                  <strong>{{ loc.client?.prenom }} {{ loc.client?.nom }}</strong>
+                </td>
+                <td>{{ loc.vehicule?.marque }} {{ loc.vehicule?.modele }}</td>
+                <td>{{ loc.dateDebut | date:'dd/MM' }} → {{ loc.dateFinPrevue | date:'dd/MM' }}</td>
+                <td>
+                  <span class="status-badge" [ngClass]="'status-' + loc.statut.toLowerCase().replace('_', '-')">
+                    {{ loc.statut }}
+                  </span>
+                </td>
+                <td><strong>{{ loc.montantTotal | number:'1.0-2' }} DT</strong></td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="text-center text-muted">Aucune location récente</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

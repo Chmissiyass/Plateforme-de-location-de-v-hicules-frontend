@@ -1,0 +1,12 @@
+{
+  "version": 3,
+  "sources": [
+    "src/environments/environment.ts"
+  ],
+  "sourcesContent": [
+    "export const environment = {\n  production: false,\n  gatewayUrl: 'http://localhost:8080/api',\n  useMockFallback: true // Enables smooth standalone presentation and live API fallback\n};\n"
+  ],
+  "mappings": ";AAAO,IAAM,cAAc;AAAA,EACzB,YAAY;AAAA,EACZ,YAAY;AAAA,EACZ,iBAAiB;AAAA;AACnB;",
+  "names": [],
+  "debugId": "f1157c76-1215-546b-9aed-ffd7eefbdc5c"
+}

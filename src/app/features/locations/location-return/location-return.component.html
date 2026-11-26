@@ -1,0 +1,220 @@
+<div class="page-container return-container">
+  <!-- Page Header (Hidden when printing) -->
+  <div class="page-header no-print">
+    <div class="header-titles">
+      <h1>
+        <mat-icon>assignment_turned_in</mat-icon>
+        Retour de Véhicule & Facturation
+      </h1>
+      <p>Saisie du kilométrage de retour, contrôle des retards éventuels et édition du reçu final</p>
+    </div>
+    <div class="header-actions">
+      <a mat-stroked-button routerLink="/locations">
+        <mat-icon>arrow_back</mat-icon>
+        Retour à la liste
+      </a>
+      @if (location()?.statut === 'TERMINEE') {
+        <button mat-flat-button color="primary" (click)="printReceipt()">
+          <mat-icon>print</mat-icon>
+          Imprimer le reçu
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (location(); as loc) {
+    <!-- Contrat Recap Info (Hidden when printing) -->
+    <div class="recap-grid no-print">
+      <div class="recap-box">
+        <div class="label">Contrat de location</div>
+        <div class="val">#LOC-{{ loc.id }}</div>
+        <div class="sub">Créé le {{ loc.dateCreation | date:'dd/MM/yyyy' }}</div>
+      </div>
+
+      <div class="recap-box">
+        <div class="label">Client</div>
+        <div class="val">{{ loc.client?.prenom }} {{ loc.client?.nom }}</div>
+        <div class="sub">CIN : {{ loc.client?.cin }} • {{ loc.client?.categorieClient }}</div>
+      </div>
+
+      <div class="recap-box">
+        <div class="label">Véhicule loué</div>
+        <div class="val">{{ loc.vehicule?.marque }} {{ loc.vehicule?.modele }}</div>
+        <div class="sub">{{ loc.vehicule?.immatriculation }} • Départ : {{ loc.kmDepart | number }} km</div>
+      </div>
+
+      <div class="recap-box">
+        <div class="label">Période convenue</div>
+        <div class="val">{{ loc.dateDebut | date:'dd/MM' }} → {{ loc.dateFinPrevue | date:'dd/MM/yyyy' }}</div>
+        <div class="sub">Tarif : {{ loc.prixJournalierApplique }} DT / jour</div>
+      </div>
+    </div>
+
+    <!-- Return Form (if not yet completed) -->
+    @if (loc.statut !== 'TERMINEE') {
+      <div class="return-form-card no-print">
+        <h3 style="font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+          <mat-icon color="primary">speed</mat-icon>
+          Enregistrement du retour effectif
+        </h3>
+
+        <form [formGroup]="returnForm" (ngSubmit)="submitReturn()">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <mat-form-field appearance="outline">
+              <mat-label>Date de retour effectif</mat-label>
+              <input matInput type="date" formControlName="dateRetourEffectif" (change)="onValuesChange()" />
+              <mat-icon matSuffix>calendar_today</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Kilométrage de retour (km)</mat-label>
+              <input matInput type="number" formControlName="kmRetour" [min]="loc.kmDepart" (change)="onValuesChange()" />
+              <mat-icon matSuffix>speed</mat-icon>
+              @if (returnForm.get('kmRetour')?.hasError('min')) {
+                <mat-error>Le kilométrage doit être supérieur ou égal au départ ({{ loc.kmDepart }} km).</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <!-- Distance traveled preview -->
+          @if (kmParcourusCalc > 0) {
+            <div style="margin-bottom: 16px; font-size: 0.9rem; color: #475569;">
+              <strong>Distance parcourue estimée :</strong> {{ kmParcourusCalc | number }} km
+            </div>
+          }
+
+          <!-- Penalty warning if delayed -->
+          @if (lateDaysCalc > 0) {
+            <div class="penalty-alert">
+              <mat-icon>report_problem</mat-icon>
+              <div class="penalty-text">
+                <div class="p-title">Retard constaté : {{ lateDaysCalc }} jour(s) de dépassement</div>
+                <div class="p-desc">
+                  Règle de gestion : Pénalité de retard = 1,5 × {{ loc.prixJournalierApplique }} DT × {{ lateDaysCalc }} jour(s)
+                </div>
+              </div>
+              <div class="penalty-val">+{{ penaltyCalc | number:'1.2-2' }} DT</div>
+            </div>
+          }
+
+          <div style="display: flex; justify-content: flex-end; gap: 14px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+            <a mat-button routerLink="/locations">Annuler</a>
+            <button mat-flat-button color="primary" type="submit" [disabled]="returnForm.invalid || isSubmitting">
+              <mat-icon>check_circle</mat-icon>
+              Valider le retour et clôturer
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+
+    <!-- Official Printable Receipt (Visible on screen and print) -->
+    <div class="printable-receipt" id="printableInvoice">
+      <!-- Receipt Header -->
+      <div class="receipt-header">
+        <div class="receipt-brand">
+          <h2>Drive<span>Easy</span></h2>
+          <p>Plateforme de Location de Véhicules • Agence Principale Tunis</p>
+          <p style="font-size: 0.75rem;">Tél : +216 71 000 000 • Email : contact&#64;driveeasy.tn • MF : 1234567/A/M/000</p>
+        </div>
+        <div class="receipt-meta">
+          <div class="doc-type">FACTURE & REÇU DE RETOUR</div>
+          <div class="doc-num">N° #FAC-{{ loc.id }}-{{ loc.dateCreation | date:'yyyy' }}</div>
+          <div class="doc-date">Date d'édition : {{ todayDate | date:'dd/MM/yyyy HH:mm' }}</div>
+        </div>
+      </div>
+
+      <!-- Parties Block -->
+      <div class="receipt-parties">
+        <div class="party-block">
+          <h4>Bénéficiaire (Client)</h4>
+          <div class="name">{{ loc.client?.prenom }} {{ loc.client?.nom }}</div>
+          <p><strong>CIN :</strong> {{ loc.client?.cin }}</p>
+          <p><strong>Permis N° :</strong> {{ loc.client?.numeroPermis }}</p>
+          <p><strong>Téléphone :</strong> {{ loc.client?.telephone }}</p>
+          <p><strong>Statut fidélité :</strong> {{ loc.client?.categorieClient }}</p>
+        </div>
+
+        <div class="party-block">
+          <h4>Véhicule & Contrat</h4>
+          <div class="name">{{ loc.vehicule?.marque }} {{ loc.vehicule?.modele }}</div>
+          <p><strong>Immatriculation :</strong> {{ loc.vehicule?.immatriculation }}</p>
+          <p><strong>Période :</strong> Du {{ loc.dateDebut | date:'dd/MM/yyyy' }} au {{ loc.dateFinPrevue | date:'dd/MM/yyyy' }}</p>
+          <p><strong>Date de retour :</strong> {{ (loc.dateRetourEffectif || returnForm.get('dateRetourEffectif')?.value) | date:'dd/MM/yyyy' }}</p>
+          <p><strong>Compteur :</strong> {{ loc.kmDepart | number }} km → {{ (loc.kmRetour || returnForm.get('kmRetour')?.value) | number }} km</p>
+        </div>
+      </div>
+
+      <!-- Breakdown Table -->
+      <table class="receipt-table">
+        <thead>
+          <tr>
+            <th>Désignation</th>
+            <th>Base</th>
+            <th>Taux / Prix</th>
+            <th style="text-align: right;">Total Net</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <strong>Location véhicule : {{ loc.vehicule?.marque }} {{ loc.vehicule?.modele }}</strong>
+              <div style="font-size: 0.78rem; color: #64748b;">Du {{ loc.dateDebut | date:'dd/MM/yyyy' }} au {{ loc.dateFinPrevue | date:'dd/MM/yyyy' }}</div>
+            </td>
+            <td>Contrat</td>
+            <td>{{ loc.prixJournalierApplique }} DT / jour</td>
+            <td style="text-align: right;"><strong>{{ loc.montantTotal - loc.penalite | number:'1.2-2' }} DT</strong></td>
+          </tr>
+
+          @if (loc.penalite > 0 || (loc.statut !== 'TERMINEE' && penaltyCalc > 0)) {
+            <tr style="color: #be123c;">
+              <td>
+                <strong>Pénalité de retard constatée</strong>
+                <div style="font-size: 0.78rem;">Calculée selon le barème contractuel (1,5 × tarif journalier par jour de retard)</div>
+              </td>
+              <td>{{ loc.statut === 'TERMINEE' ? 'Retard facturé' : lateDaysCalc + ' jour(s)' }}</td>
+              <td>1,5 × {{ loc.prixJournalierApplique }} DT</td>
+              <td style="text-align: right;"><strong>+{{ (loc.statut === 'TERMINEE' ? loc.penalite : penaltyCalc) | number:'1.2-2' }} DT</strong></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- Totals -->
+      <div class="receipt-totals">
+        <div class="totals-box">
+          <div class="tot-row">
+            <span>Montant location (HT/TTC) :</span>
+            <span>{{ loc.montantTotal - loc.penalite | number:'1.2-2' }} DT</span>
+          </div>
+
+          @if (loc.penalite > 0 || (loc.statut !== 'TERMINEE' && penaltyCalc > 0)) {
+            <div class="tot-row warn">
+              <span>Majoration pénalités :</span>
+              <span>+{{ (loc.statut === 'TERMINEE' ? loc.penalite : penaltyCalc) | number:'1.2-2' }} DT</span>
+            </div>
+          }
+
+          <div class="tot-row final">
+            <span>TOTAL À RÉGLER :</span>
+            <span>
+              {{ (loc.statut === 'TERMINEE' ? loc.montantTotal : (loc.montantTotal + penaltyCalc)) | number:'1.2-2' }} DT
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Signatures -->
+      <div class="receipt-signatures">
+        <div class="sig-block">
+          <div class="sig-label">Signature du client (bon pour accord)</div>
+          <div class="sig-line"></div>
+        </div>
+        <div class="sig-block">
+          <div class="sig-label">Cachet et signature de l'agence DriveEasy</div>
+          <div class="sig-line"></div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

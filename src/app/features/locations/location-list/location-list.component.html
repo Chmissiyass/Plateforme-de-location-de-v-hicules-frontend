@@ -1,0 +1,173 @@
+<div class="page-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h1>
+        <mat-icon>event_note</mat-icon>
+        Gestion des Locations
+      </h1>
+      <p>Suivi en direct du cycle de vie des contrats de location (Réservation → Départ → Retour)</p>
+    </div>
+    <div class="header-actions">
+      <a mat-flat-button color="primary" routerLink="/locations/new">
+        <mat-icon>add</mat-icon>
+        Nouvelle réservation
+      </a>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="locations-table-card">
+    <!-- Toolbar Filters -->
+    <div class="table-toolbar">
+      <div class="filter-group">
+        <mat-form-field appearance="outline" class="search-input" subscriptSizing="dynamic">
+          <mat-label>Recherche par client ou véhicule</mat-label>
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput [(ngModel)]="searchQuery" (ngModelChange)="applyFilters()" placeholder="Ex: Amine, Peugeot, 215..." />
+          @if (searchQuery) {
+            <button matSuffix mat-icon-button (click)="searchQuery = ''; applyFilters()">
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="status-select" subscriptSizing="dynamic">
+          <mat-label>Filtrer par statut</mat-label>
+          <mat-select [(ngModel)]="selectedStatus" (ngModelChange)="applyFilters()">
+            <mat-option value="">Tous les statuts</mat-option>
+            <mat-option value="RESERVEE">Réservée</mat-option>
+            <mat-option value="EN_COURS">En cours</mat-option>
+            <mat-option value="TERMINEE">Terminée</mat-option>
+            <mat-option value="ANNULEE">Annulée</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="text-muted" style="font-size: 0.85rem;">
+        Total : <strong>{{ filteredLocations().length }} location(s)</strong>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <table mat-table [dataSource]="paginatedLocations()" class="locations-table">
+      <!-- Réf Column -->
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef>Réf</th>
+        <td mat-cell *matCellDef="let l">
+          <strong>#LOC-{{ l.id }}</strong>
+        </td>
+      </ng-container>
+
+      <!-- Client Column -->
+      <ng-container matColumnDef="client">
+        <th mat-header-cell *matHeaderCellDef>Client</th>
+        <td mat-cell *matCellDef="let l">
+          <a [routerLink]="['/clients', l.clientId]" style="text-decoration: none; color: inherit; font-weight: 700;">
+            {{ l.client?.prenom }} {{ l.client?.nom }}
+          </a>
+          <div class="text-muted" style="font-size: 0.75rem;">CIN : {{ l.client?.cin }}</div>
+        </td>
+      </ng-container>
+
+      <!-- Véhicule Column -->
+      <ng-container matColumnDef="vehicule">
+        <th mat-header-cell *matHeaderCellDef>Véhicule</th>
+        <td mat-cell *matCellDef="let l">
+          <div class="vehicle-cell">
+            <img [src]="l.vehicule?.imageUrl" [alt]="l.vehicule?.marque" />
+            <div class="veh-text">
+              <span class="name">{{ l.vehicule?.marque }} {{ l.vehicule?.modele }}</span>
+              <span class="plate">{{ l.vehicule?.immatriculation }}</span>
+            </div>
+          </div>
+        </td>
+      </ng-container>
+
+      <!-- Période Column -->
+      <ng-container matColumnDef="periode">
+        <th mat-header-cell *matHeaderCellDef>Période de location</th>
+        <td mat-cell *matCellDef="let l">
+          <div class="dates-cell">
+            <span class="main-period">
+              {{ l.dateDebut | date:'dd/MM/yyyy' }} → {{ l.dateFinPrevue | date:'dd/MM/yyyy' }}
+            </span>
+            @if (l.dateRetourEffectif) {
+              <span class="actual-return">Retour effectif : {{ l.dateRetourEffectif | date:'dd/MM/yyyy' }}</span>
+            }
+          </div>
+        </td>
+      </ng-container>
+
+      <!-- Statut Column -->
+      <ng-container matColumnDef="statut">
+        <th mat-header-cell *matHeaderCellDef>Statut</th>
+        <td mat-cell *matCellDef="let l">
+          <span class="status-badge" [ngClass]="'status-' + l.statut.toLowerCase().replace('_', '-')">
+            {{ l.statut }}
+          </span>
+        </td>
+      </ng-container>
+
+      <!-- Montant Column -->
+      <ng-container matColumnDef="montant">
+        <th mat-header-cell *matHeaderCellDef>Facturation</th>
+        <td mat-cell *matCellDef="let l">
+          <div class="amount-cell">
+            <span class="total">{{ l.montantTotal | number:'1.2-2' }} DT</span>
+            @if (l.penalite > 0) {
+              <span class="penalty">+{{ l.penalite }} DT pénalité</span>
+            }
+          </div>
+        </td>
+      </ng-container>
+
+      <!-- Actions Column -->
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef style="text-align: right;">Actions</th>
+        <td mat-cell *matCellDef="let l" style="text-align: right;">
+          <div class="action-buttons-cell">
+            <!-- Action 1: Départ si RESERVEE -->
+            @if (l.statut === 'RESERVEE') {
+              <button mat-stroked-button color="primary" (click)="startRental(l)" matTooltip="Enregistrer le départ et remettre les clés (statut EN_COURS)">
+                <mat-icon>play_arrow</mat-icon>
+                Départ
+              </button>
+              <button mat-icon-button color="warn" (click)="cancelRental(l)" matTooltip="Annuler cette réservation">
+                <mat-icon>cancel</mat-icon>
+              </button>
+            }
+
+            <!-- Action 2: Retour si EN_COURS -->
+            @if (l.statut === 'EN_COURS') {
+              <a mat-flat-button color="accent" [routerLink]="['/locations', l.id, 'retour']" matTooltip="Enregistrer le retour, le kilométrage et calculer les pénalités">
+                <mat-icon>assignment_turned_in</mat-icon>
+                Retour
+              </a>
+            }
+
+            <!-- Action 3: Voir Reçu si TERMINEE -->
+            @if (l.statut === 'TERMINEE') {
+              <a mat-stroked-button [routerLink]="['/locations', l.id, 'retour']" matTooltip="Imprimer ou consulter le reçu officiel">
+                <mat-icon>receipt</mat-icon>
+                Reçu
+              </a>
+            }
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+
+    <!-- Paginator -->
+    <mat-paginator
+      [length]="filteredLocations().length"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[5, 10, 25]"
+      (page)="onPageChange($event)"
+      aria-label="Sélectionner la page">
+    </mat-paginator>
+  </div>
+</div>

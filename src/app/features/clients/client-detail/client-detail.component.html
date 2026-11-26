@@ -1,0 +1,181 @@
+<div class="page-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h1>
+        <mat-icon>person</mat-icon>
+        Fiche Client
+      </h1>
+      <p>Dossier administratif, contrôle de l'éligibilité et historique complet des locations</p>
+    </div>
+    <div class="header-actions">
+      <a mat-stroked-button routerLink="/clients">
+        <mat-icon>arrow_back</mat-icon>
+        Retour à la liste
+      </a>
+      @if (client()) {
+        <button mat-flat-button color="primary" [routerLink]="['/locations/new']" [queryParams]="{ clientId: client()!.id }" [disabled]="!eligibility()?.eligible">
+          <mat-icon>add</mat-icon>
+          Créer une location
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (client(); as c) {
+    <div class="detail-layout">
+      <!-- Left Column: Profile Card -->
+      <div class="client-profile-card">
+        <div class="big-avatar">
+          {{ c.prenom[0] }}{{ c.nom[0] }}
+        </div>
+        <h2>{{ c.prenom }} {{ c.nom }}</h2>
+        <div class="cin-tag">CIN : {{ c.cin }}</div>
+
+        <span class="category-badge" [ngClass]="'cat-' + c.categorieClient.toLowerCase()">
+          @if (c.categorieClient === 'VIP') {
+            <mat-icon style="font-size: 14px; width: 14px; height: 14px;">workspace_premium</mat-icon>
+            Client VIP (-10%)
+          } @else if (c.categorieClient === 'FIDELE') {
+            <mat-icon style="font-size: 14px; width: 14px; height: 14px;">loyalty</mat-icon>
+            Client Fidèle (-5%)
+          } @else {
+            Client Standard
+          }
+        </span>
+
+        <div class="info-list">
+          <div class="info-item">
+            <mat-icon>cake</mat-icon>
+            <span>Né(e) le {{ c.dateNaissance | date:'dd/MM/yyyy' }} ({{ eligibility()?.age }} ans)</span>
+          </div>
+          <div class="info-item">
+            <mat-icon>email</mat-icon>
+            <span>{{ c.email }}</span>
+          </div>
+          <div class="info-item">
+            <mat-icon>phone</mat-icon>
+            <span>{{ c.telephone }}</span>
+          </div>
+          <div class="info-item">
+            <mat-icon>home</mat-icon>
+            <span>{{ c.adresse }}</span>
+          </div>
+          <div class="info-item">
+            <mat-icon>credit_card</mat-icon>
+            <span>Permis : <strong>{{ c.numeroPermis }}</strong></span>
+          </div>
+          <div class="info-item">
+            <mat-icon>event</mat-icon>
+            <span>Expiration : {{ c.dateExpirationPermis | date:'dd/MM/yyyy' }}</span>
+          </div>
+          <div class="info-item">
+            <mat-icon>how_to_reg</mat-icon>
+            <span>Inscrit le : {{ c.dateInscription | date:'dd/MM/yyyy' }}</span>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px; width: 100%;">
+          <button mat-stroked-button style="width: 100%;" (click)="editClient()">
+            <mat-icon>edit</mat-icon>
+            Modifier les coordonnées
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: Eligibility Status & Rental History -->
+      <div>
+        <!-- Eligibility Diagnostic Banner -->
+        @if (eligibility(); as elig) {
+          <div class="eligibility-card" [ngClass]="elig.eligible ? 'is-eligible' : 'is-ineligible'">
+            <div class="eligibility-icon">
+              <mat-icon>{{ elig.eligible ? 'verified' : 'gpp_bad' }}</mat-icon>
+            </div>
+            <div class="eligibility-details">
+              <h3>{{ elig.eligible ? 'Client Éligible à la Location' : 'Client Inéligible à la Location' }}</h3>
+              <p>{{ elig.motif }}</p>
+              <div class="checks-list">
+                <span>
+                  <mat-icon style="font-size: 16px; width: 16px; height: 16px;">
+                    {{ elig.age >= 21 ? 'check_circle' : 'cancel' }}
+                  </mat-icon>
+                  Âge minimum requis ({{ elig.age }} ans / 21)
+                </span>
+                <span>
+                  <mat-icon style="font-size: 16px; width: 16px; height: 16px;">
+                    {{ elig.permisValide ? 'check_circle' : 'cancel' }}
+                  </mat-icon>
+                  Permis en cours de validité ({{ elig.joursAvantExpirationPermis > 0 ? elig.joursAvantExpirationPermis + ' jours restants' : 'Expiré' }})
+                </span>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Rental History Section -->
+        <div class="history-card">
+          <div class="history-header">
+            <h3>
+              <mat-icon color="primary">history</mat-icon>
+              Historique des Locations ({{ clientRentals().length }})
+            </h3>
+            <span class="text-muted" style="font-size: 0.82rem;">
+              {{ completedRentalsCount() }} location(s) terminée(s)
+            </span>
+          </div>
+
+          @if (clientRentals().length > 0) {
+            <table class="rental-history-table">
+              <thead>
+                <tr>
+                  <th>Réf</th>
+                  <th>Véhicule</th>
+                  <th>Période</th>
+                  <th>Km</th>
+                  <th>Statut</th>
+                  <th>Montant</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (loc of clientRentals(); track loc.id) {
+                  <tr>
+                    <td><strong>#LOC-{{ loc.id }}</strong></td>
+                    <td>
+                      <div><strong>{{ loc.vehicule?.marque }} {{ loc.vehicule?.modele }}</strong></div>
+                      <div class="text-muted" style="font-size: 0.75rem;">{{ loc.vehicule?.immatriculation }}</div>
+                    </td>
+                    <td>
+                      <div>{{ loc.dateDebut | date:'dd/MM/yyyy' }}</div>
+                      <div class="text-muted" style="font-size: 0.75rem;">au {{ loc.dateFinPrevue | date:'dd/MM/yyyy' }}</div>
+                    </td>
+                    <td>
+                      {{ loc.kmDepart }} km
+                      @if (loc.kmRetour) {
+                        → {{ loc.kmRetour }} km
+                      }
+                    </td>
+                    <td>
+                      <span class="status-badge" [ngClass]="'status-' + loc.statut.toLowerCase().replace('_', '-')">
+                        {{ loc.statut }}
+                      </span>
+                    </td>
+                    <td>
+                      <div><strong>{{ loc.montantTotal | number:'1.2-2' }} DT</strong></div>
+                      @if (loc.penalite > 0) {
+                        <div class="text-danger" style="font-size: 0.72rem; font-weight: 600;">
+                          Pénalité: +{{ loc.penalite }} DT
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="text-muted" style="padding: 20px 0; text-align: center;">Ce client n'a effectué aucune réservation à ce jour.</p>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

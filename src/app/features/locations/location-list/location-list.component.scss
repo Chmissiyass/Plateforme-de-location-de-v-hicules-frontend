@@ -1,0 +1,114 @@
+.locations-table-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.table-toolbar {
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 1px solid var(--border-color);
+
+  .filter-group {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+
+    .search-input { width: 280px; }
+    .status-select { width: 180px; }
+  }
+}
+
+.locations-table {
+  width: 100%;
+
+  th.mat-header-cell {
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--bg-main);
+    padding: 14px 16px;
+  }
+
+  td.mat-cell {
+    padding: 14px 16px;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  tr.mat-row:hover {
+    background-color: var(--bg-main);
+  }
+}
+
+.vehicle-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  img {
+    width: 48px;
+    height: 36px;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+
+  .veh-text {
+    display: flex;
+    flex-direction: column;
+
+    .name { font-weight: 600; font-size: 0.88rem; color: var(--text-main); }
+    .plate { font-size: 0.75rem; color: var(--text-muted); font-family: monospace; }
+  }
+}
+
+.dates-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  .main-period {
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+
+  .actual-return {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+}
+
+.amount-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+
+  .total {
+    font-weight: 700;
+    color: var(--text-main);
+    font-size: 0.92rem;
+  }
+
+  .penalty {
+    font-size: 0.75rem;
+    color: var(--danger-color);
+    font-weight: 600;
+  }
+}
+
+.action-buttons-cell {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}

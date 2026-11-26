@@ -1,0 +1,142 @@
+<div class="page-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h1>
+        <mat-icon>people</mat-icon>
+        Gestion des Clients
+      </h1>
+      <p>Répertoire de la clientèle, suivi des permis de conduire et éligibilité</p>
+    </div>
+    <div class="header-actions">
+      <button mat-flat-button color="primary" (click)="openClientForm()">
+        <mat-icon>person_add</mat-icon>
+        Nouveau client
+      </button>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="clients-table-card">
+    <!-- Toolbar Search -->
+    <div class="table-toolbar">
+      <mat-form-field appearance="outline" class="search-input" subscriptSizing="dynamic">
+        <mat-label>Rechercher par nom, CIN, e-mail ou permis</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [(ngModel)]="searchQuery" (ngModelChange)="applySearch()" placeholder="Recherche rapide..." />
+        @if (searchQuery) {
+          <button matSuffix mat-icon-button (click)="searchQuery = ''; applySearch()">
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+
+      <div class="table-stats text-muted" style="font-size: 0.85rem;">
+        Total : <strong>{{ filteredClients().length }} client(s)</strong>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <table mat-table [dataSource]="paginatedClients()" class="clients-table">
+      <!-- Client Identity Column -->
+      <ng-container matColumnDef="client">
+        <th mat-header-cell *matHeaderCellDef>Client</th>
+        <td mat-cell *matCellDef="let c">
+          <div class="client-identity">
+            <div class="client-avatar">
+              {{ c.prenom[0] }}{{ c.nom[0] }}
+            </div>
+            <div class="client-name-details">
+              <span class="full-name">{{ c.prenom }} {{ c.nom }}</span>
+              <span class="cin-sub">CIN : {{ c.cin }}</span>
+            </div>
+          </div>
+        </td>
+      </ng-container>
+
+      <!-- Contact Column -->
+      <ng-container matColumnDef="contact">
+        <th mat-header-cell *matHeaderCellDef>Contact</th>
+        <td mat-cell *matCellDef="let c">
+          <div>{{ c.email }}</div>
+          <div class="text-muted" style="font-size: 0.78rem;">{{ c.telephone }}</div>
+        </td>
+      </ng-container>
+
+      <!-- Permis & Validité Column -->
+      <ng-container matColumnDef="permis">
+        <th mat-header-cell *matHeaderCellDef>Permis de conduire</th>
+        <td mat-cell *matCellDef="let c">
+          <div class="license-info">
+            <span class="lic-num">{{ c.numeroPermis }}</span>
+            @if (isLicenseExpired(c.dateExpirationPermis)) {
+              <div class="expired-banner">
+                <mat-icon style="font-size: 14px; width: 14px; height: 14px;">warning</mat-icon>
+                EXPIRÉ ({{ c.dateExpirationPermis }})
+              </div>
+            } @else {
+              <span class="lic-expiry valid">
+                <mat-icon style="font-size: 14px; width: 14px; height: 14px;">check_circle</mat-icon>
+                Expire le {{ c.dateExpirationPermis }}
+              </span>
+            }
+          </div>
+        </td>
+      </ng-container>
+
+      <!-- Catégorie Client Column -->
+      <ng-container matColumnDef="categorie">
+        <th mat-header-cell *matHeaderCellDef>Catégorie Fidélité</th>
+        <td mat-cell *matCellDef="let c">
+          <span class="category-badge" [ngClass]="'cat-' + c.categorieClient.toLowerCase()">
+            @if (c.categorieClient === 'VIP') {
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px;">workspace_premium</mat-icon>
+              VIP (-10%)
+            } @else if (c.categorieClient === 'FIDELE') {
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px;">loyalty</mat-icon>
+              Fidèle (-5%)
+            } @else {
+              Standard
+            }
+          </span>
+        </td>
+      </ng-container>
+
+      <!-- Date Inscription Column -->
+      <ng-container matColumnDef="inscription">
+        <th mat-header-cell *matHeaderCellDef>Inscrit le</th>
+        <td mat-cell *matCellDef="let c">
+          {{ c.dateInscription | date:'dd/MM/yyyy' }}
+        </td>
+      </ng-container>
+
+      <!-- Actions Column -->
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef style="text-align: right;">Actions</th>
+        <td mat-cell *matCellDef="let c" style="text-align: right;">
+          <a mat-icon-button color="primary" [routerLink]="['/clients', c.id]" matTooltip="Voir la fiche détaillée et l'éligibilité">
+            <mat-icon>visibility</mat-icon>
+          </a>
+          <button mat-icon-button (click)="openClientForm(c)" matTooltip="Modifier les informations">
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button mat-icon-button color="warn" (click)="deleteClient(c)" matTooltip="Supprimer le client">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+
+    <!-- Paginator -->
+    <mat-paginator
+      [length]="filteredClients().length"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[5, 10, 20]"
+      (page)="onPageChange($event)"
+      aria-label="Sélectionner la page">
+    </mat-paginator>
+  </div>
+</div>

@@ -1,0 +1,256 @@
+<div class="page-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h1>
+        <mat-icon>add_circle_outline</mat-icon>
+        Nouvelle Réservation de Location
+      </h1>
+      <p>Assistant de réservation en 5 étapes guidées avec contrôle d'éligibilité et calcul de prix</p>
+    </div>
+    <div class="header-actions">
+      <a mat-stroked-button routerLink="/locations">
+        <mat-icon>arrow_back</mat-icon>
+        Retour aux locations
+      </a>
+    </div>
+  </div>
+
+  <div class="stepper-card">
+    <mat-stepper [linear]="true" #stepper (selectionChange)="onStepChange($event)">
+
+      <!-- ÉTAPE 1 : CHOIX DU CLIENT -->
+      <mat-step [stepControl]="clientStepForm" label="Client">
+        <div class="step-content">
+          <h3>Étape 1 : Sélectionner le client demandeur</h3>
+          <p class="text-muted">Recherchez et sélectionnez le client pour vérifier automatiquement son éligibilité (âge ≥ 21 ans, permis valide).</p>
+
+          <mat-form-field appearance="outline" style="width: 100%; max-width: 450px; margin-top: 14px;" subscriptSizing="dynamic">
+            <mat-label>Filtrer les clients par nom ou CIN</mat-label>
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput [(ngModel)]="clientSearch" placeholder="Rechercher..." />
+          </mat-form-field>
+
+          <div class="selection-grid">
+            @for (c of filteredClients(); track c.id) {
+              <div
+                class="selectable-item"
+                [class.selected]="selectedClient?.id === c.id"
+                (click)="onSelectClient(c)">
+                <div class="select-check">
+                  <mat-icon>check_circle</mat-icon>
+                </div>
+                <div class="item-title">{{ c.prenom }} {{ c.nom }}</div>
+                <div class="item-sub">CIN : {{ c.cin }} • {{ c.telephone }}</div>
+                <div style="margin-top: 8px;">
+                  <span class="category-badge" [ngClass]="'cat-' + c.categorieClient.toLowerCase()">
+                    {{ c.categorieClient }}
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Eligibility Result feedback -->
+          @if (selectedClient) {
+            @if (clientEligibility?.eligible) {
+              <div class="eligible-success">
+                <mat-icon>check_circle</mat-icon>
+                <div>
+                  <strong>Client éligible :</strong>
+                  {{ selectedClient.prenom }} {{ selectedClient.nom }} a {{ clientEligibility?.age }} ans et un permis valide jusqu'au {{ selectedClient.dateExpirationPermis }}.
+                </div>
+              </div>
+            } @else {
+              <div class="ineligible-warning">
+                <mat-icon>gpp_bad</mat-icon>
+                <div>
+                  <strong>Attention, client inéligible :</strong>
+                  {{ clientEligibility?.motif }}
+                </div>
+              </div>
+            }
+          }
+
+          <div class="stepper-actions">
+            <div></div>
+            <button mat-flat-button color="primary" matStepperNext [disabled]="!selectedClient || !clientEligibility?.eligible">
+              Continuer vers la période
+              <mat-icon>arrow_forward</mat-icon>
+            </button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- ÉTAPE 2 : CHOIX DE LA PÉRIODE -->
+      <mat-step [stepControl]="periodStepForm" label="Période">
+        <div class="step-content">
+          <h3>Étape 2 : Définir la période de location</h3>
+          <p class="text-muted">Indiquez la date de départ et la date prévisionnelle de retour.</p>
+
+          <form [formGroup]="periodStepForm" style="display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px;">
+            <mat-form-field appearance="outline" style="flex: 1; min-width: 240px;">
+              <mat-label>Date de début</mat-label>
+              <input matInput type="date" formControlName="dateDebut" [min]="todayStr" (change)="onDateChange()" />
+              <mat-icon matSuffix>calendar_today</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" style="flex: 1; min-width: 240px;">
+              <mat-label>Date de fin prévue</mat-label>
+              <input matInput type="date" formControlName="dateFinPrevue" [min]="periodStepForm.get('dateDebut')?.value || todayStr" (change)="onDateChange()" />
+              <mat-icon matSuffix>event</mat-icon>
+            </mat-form-field>
+          </form>
+
+          @if (calculatedDays > 0) {
+            <div class="card-box" style="margin-top: 14px; background: #f0fdf4; border-color: #bbf7d0;">
+              <strong>Durée calculée :</strong> {{ calculatedDays }} jour(s) de location.
+            </div>
+          }
+
+          <div class="stepper-actions">
+            <button mat-button matStepperPrevious>Précédent</button>
+            <button mat-flat-button color="primary" matStepperNext [disabled]="periodStepForm.invalid || calculatedDays <= 0">
+              Voir les véhicules disponibles
+              <mat-icon>arrow_forward</mat-icon>
+            </button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- ÉTAPE 3 : CHOIX DU VÉHICULE DISPONIBLE -->
+      <mat-step [stepControl]="vehicleStepForm" label="Véhicule">
+        <div class="step-content">
+          <h3>Étape 3 : Choisir un véhicule disponible sur cette période</h3>
+          <p class="text-muted">Seuls les véhicules disponibles (sans chevauchement de réservation et hors maintenance) sont proposés.</p>
+
+          @if (availableVehicles().length > 0) {
+            <div class="selection-grid">
+              @for (v of availableVehicles(); track v.id) {
+                <div
+                  class="selectable-item"
+                  [class.selected]="selectedVehicule?.id === v.id"
+                  (click)="onSelectVehicle(v)">
+                  <div class="select-check">
+                    <mat-icon>check_circle</mat-icon>
+                  </div>
+                  <div class="selectable-vehicle">
+                    <img [src]="v.imageUrl" [alt]="v.marque" />
+                    <div class="veh-info">
+                      <div class="veh-name">{{ v.marque }} {{ v.modele }}</div>
+                      <div class="veh-plate">{{ v.immatriculation }} • {{ v.carburant }}</div>
+                      <div class="veh-price">{{ v.prixJournalier }} DT / jour</div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="ineligible-warning" style="margin-top: 20px;">
+              <mat-icon>warning</mat-icon>
+              <span>Aucun véhicule n'est disponible sur cette plage de dates. Veuillez modifier la période.</span>
+            </div>
+          }
+
+          <div class="stepper-actions">
+            <button mat-button matStepperPrevious>Précédent</button>
+            <button mat-flat-button color="primary" matStepperNext [disabled]="!selectedVehicule">
+              Simuler le prix
+              <mat-icon>arrow_forward</mat-icon>
+            </button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- ÉTAPE 4 : SIMULATION DU PRIX -->
+      <mat-step label="Simulation du prix">
+        <div class="step-content">
+          <h3>Étape 4 : Détail et simulation tarifaire</h3>
+          <p class="text-muted">Calcul automatique du tarif journalier, du nombre de jours et application de la remise de fidélité.</p>
+
+          @if (simulationResult) {
+            <div class="simulation-card">
+              <div class="sim-row">
+                <span>Véhicule sélectionné :</span>
+                <strong>{{ selectedVehicule?.marque }} {{ selectedVehicule?.modele }}</strong>
+              </div>
+              <div class="sim-row">
+                <span>Tarif journalier appliqué :</span>
+                <span>{{ simulationResult.prixJournalier }} DT / jour</span>
+              </div>
+              <div class="sim-row">
+                <span>Durée de location :</span>
+                <span>{{ simulationResult.nbJours }} jour(s)</span>
+              </div>
+              <div class="sim-row">
+                <span>Prix de base (HT) :</span>
+                <span>{{ simulationResult.prixBase | number:'1.2-2' }} DT</span>
+              </div>
+
+              @if (simulationResult.pourcentageRemise > 0) {
+                <div class="sim-row discount">
+                  <span>Remise fidélité {{ simulationResult.categorieClient }} (-{{ simulationResult.pourcentageRemise }}%) :</span>
+                  <span>-{{ simulationResult.montantRemise | number:'1.2-2' }} DT</span>
+                </div>
+              } @else {
+                <div class="sim-row text-muted">
+                  <span>Remise fidélité :</span>
+                  <span>Aucune (Client {{ simulationResult.categorieClient }})</span>
+                </div>
+              }
+
+              <div class="sim-row highlight">
+                <span>Montant Total Estimé :</span>
+                <span>{{ simulationResult.montantTotal | number:'1.2-2' }} DT</span>
+              </div>
+            </div>
+          }
+
+          <div class="stepper-actions">
+            <button mat-button matStepperPrevious>Précédent</button>
+            <button mat-flat-button color="primary" matStepperNext [disabled]="!simulationResult">
+              Récapitulatif & Confirmation
+              <mat-icon>arrow_forward</mat-icon>
+            </button>
+          </div>
+        </div>
+      </mat-step>
+
+      <!-- ÉTAPE 5 : CONFIRMATION -->
+      <mat-step label="Confirmation">
+        <div class="step-content">
+          <h3>Étape 5 : Valider la réservation</h3>
+          <p class="text-muted">Vérifiez les informations avant d'enregistrer la réservation.</p>
+
+          <div class="simulation-card" style="margin-top: 16px;">
+            <div class="sim-row">
+              <span>Client :</span>
+              <strong>{{ selectedClient?.prenom }} {{ selectedClient?.nom }} (CIN : {{ selectedClient?.cin }})</strong>
+            </div>
+            <div class="sim-row">
+              <span>Véhicule :</span>
+              <strong>{{ selectedVehicule?.marque }} {{ selectedVehicule?.modele }} ({{ selectedVehicule?.immatriculation }})</strong>
+            </div>
+            <div class="sim-row">
+              <span>Dates :</span>
+              <strong>Du {{ periodStepForm.get('dateDebut')?.value | date:'dd/MM/yyyy' }} au {{ periodStepForm.get('dateFinPrevue')?.value | date:'dd/MM/yyyy' }}</strong>
+            </div>
+            <div class="sim-row highlight">
+              <span>Montant Total :</span>
+              <span>{{ simulationResult?.montantTotal | number:'1.2-2' }} DT</span>
+            </div>
+          </div>
+
+          <div class="stepper-actions">
+            <button mat-button matStepperPrevious>Précédent</button>
+            <button mat-flat-button color="primary" [disabled]="isSubmitting" (click)="confirmBooking()">
+              <mat-icon>check_circle</mat-icon>
+              Confirmer la réservation
+            </button>
+          </div>
+        </div>
+      </mat-step>
+
+    </mat-stepper>
+  </div>
+</div>
